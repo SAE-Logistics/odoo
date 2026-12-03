@@ -1,0 +1,6 @@
+<odoo>
+    <record id="group_mysae_service" model="res.groups">
+        <field name="name">MySAE Service</field>
+        <field name="comment">Only for the MySAE integration user (one per database). Grants exactly what the MySAE portal calls, and is the only group allowed to call the mysae.service methods. Never give it to a person.</field>
+    </record>
+</odoo>
