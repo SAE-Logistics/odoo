@@ -1,0 +1,17 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_mysae_sale_order,mysae sale.order,sale.model_sale_order,group_mysae_service,1,1,1,1
+access_mysae_sale_order_line,mysae sale.order.line,sale.model_sale_order_line,group_mysae_service,1,1,1,1
+access_mysae_sale_order_template,mysae sale.order.template,sale_management.model_sale_order_template,group_mysae_service,1,0,0,0
+access_mysae_sale_order_template_line,mysae sale.order.template.line,sale_management.model_sale_order_template_line,group_mysae_service,1,0,0,0
+access_mysae_stock_picking,mysae stock.picking,stock.model_stock_picking,group_mysae_service,1,1,1,1
+access_mysae_stock_move,mysae stock.move,stock.model_stock_move,group_mysae_service,1,1,1,1
+access_mysae_stock_lot,mysae stock.lot,stock.model_stock_lot,group_mysae_service,1,0,0,0
+access_mysae_stock_package_type,mysae stock.package.type,stock.model_stock_package_type,group_mysae_service,1,0,0,0
+access_mysae_product_template,mysae product.template,product.model_product_template,group_mysae_service,1,1,0,0
+access_mysae_res_partner,mysae res.partner,base.model_res_partner,group_mysae_service,1,0,1,0
+access_mysae_sale_transport_leg,mysae sale.transport.leg,sale_goods_order.model_sale_transport_leg,group_mysae_service,1,1,1,1
+access_mysae_transport_product_line,mysae transport.product.line,sale_goods_order.model_transport_product_line,group_mysae_service,1,0,1,1
+access_mysae_ir_model_data,mysae ir.model.data,base.model_ir_model_data,group_mysae_service,1,0,0,0
+access_mysae_sae_client_report,mysae sae.client.report,sae_client_reports.model_sae_client_report,group_mysae_service,1,0,0,0
+access_mysae_product_product,mysae product.product,product.model_product_product,group_mysae_service,1,1,0,0
+access_mysae_transport_leg_surcharge_line,mysae sale.transport.leg.surcharge.line,sale_goods_order.model_sale_transport_leg_surcharge_line,group_mysae_service,1,0,0,0

@@ -1,0 +1,65 @@
+<odoo>
+    <!-- Delete only while the order is still a draft (or cancelled). -->
+    <record id="rule_mysae_sale_order_unlink" model="ir.rule">
+        <field name="name">MySAE: delete draft orders only</field>
+        <field name="model_id" ref="sale.model_sale_order"/>
+        <field name="groups" eval="[Command.link(ref('group_mysae_service'))]"/>
+        <field name="domain_force">[('state', 'in', ('draft', 'sent', 'cancel'))]</field>
+        <field name="perm_read" eval="False"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+    <record id="rule_mysae_stock_picking_unlink" model="ir.rule">
+        <field name="name">MySAE: delete transfers of draft orders only</field>
+        <field name="model_id" ref="stock.model_stock_picking"/>
+        <field name="groups" eval="[Command.link(ref('group_mysae_service'))]"/>
+        <field name="domain_force">['|', ('state', 'in', ('draft', 'cancel')), ('sale_id.state', 'in', ('draft', 'sent', 'cancel'))]</field>
+        <field name="perm_read" eval="False"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+    <record id="rule_mysae_stock_move_unlink" model="ir.rule">
+        <field name="name">MySAE: delete moves of draft orders only</field>
+        <field name="model_id" ref="stock.model_stock_move"/>
+        <field name="groups" eval="[Command.link(ref('group_mysae_service'))]"/>
+        <field name="domain_force">['|', ('state', 'in', ('draft', 'cancel')), ('picking_id.sale_id.state', 'in', ('draft', 'sent', 'cancel'))]</field>
+        <field name="perm_read" eval="False"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+    <record id="rule_mysae_transport_leg_unlink" model="ir.rule">
+        <field name="name">MySAE: delete legs of draft orders only</field>
+        <field name="model_id" ref="sale_goods_order.model_sale_transport_leg"/>
+        <field name="groups" eval="[Command.link(ref('group_mysae_service'))]"/>
+        <field name="domain_force">['|', ('order_id', '=', False), ('order_id.state', 'in', ('draft', 'sent', 'cancel'))]</field>
+        <field name="perm_read" eval="False"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+    <!-- Write only client-owned products, never SAE's own service products. -->
+    <record id="rule_mysae_product_template_write" model="ir.rule">
+        <field name="name">MySAE: write client-owned products only</field>
+        <field name="model_id" ref="product.model_product_template"/>
+        <field name="groups" eval="[Command.link(ref('group_mysae_service'))]"/>
+        <field name="domain_force">[('categ_id.goods_owner_customer_id', '!=', False)]</field>
+        <field name="perm_read" eval="False"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <!-- Writing a template's weight or image also writes its variant. -->
+    <record id="rule_mysae_product_product_write" model="ir.rule">
+        <field name="name">MySAE: write client-owned product variants only</field>
+        <field name="model_id" ref="product.model_product_product"/>
+        <field name="groups" eval="[Command.link(ref('group_mysae_service'))]"/>
+        <field name="domain_force">[('categ_id.goods_owner_customer_id', '!=', False)]</field>
+        <field name="perm_read" eval="False"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+</odoo>

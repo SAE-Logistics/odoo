@@ -19,6 +19,7 @@ are no other repositories for these modules.
 | `sae_driver_manifest` | SAE | Driver manifest report |
 | `sae_batch_invoice` | SAE | Batch invoicing of goods/transport orders with a preview step; replaced the original Bulk Invoice Orders wizard |
 | `sae_warehouse_menu` | SAE | Warehouse app for warehouse staff — Goods In, Goods Out, Materials, Stock Counts (menus/actions only) |
+| `mysae_integration` | SAE | Least-privilege "MySAE Service" group, record rules and `mysae.service` methods (invite, activate, password reset) for the MySAE portal integration user |
 | `partner_cost_centre` | SAE | Cost centres on partners, surfaced on invoices |
 | `ps_partner_address_autofill` | SAE (LGPL-3 fork of PySquad module) | Google Places autocomplete on the partner address; API key in system parameters |
 | `partner_identification` | OCA (`partner-contact`) | Partner identification numbers |
