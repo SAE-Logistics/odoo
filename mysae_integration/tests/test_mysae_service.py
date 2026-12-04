@@ -203,6 +203,51 @@ class TestMysaeService(TransactionCase):
         self.assertEqual(complete(self.member.id, wd, ld, "again")["error"], "invalid")
 
 
+    # ---- delivery contacts (proposal 005) --------------------------------
+
+    def _addr(self, name):
+        return {"name": name, "street": "1 Test St", "city": "Leeds", "zip": "LS1 1AA"}
+
+    def test_delivery_contact_new_company(self):
+        res = self.svc.create_delivery_contact(self._addr("Acme Ltd"), self._addr("John Smith"))
+        self.assertTrue(res["ok"])
+        child = self.env["res.partner"].browse(res["id"])
+        self.assertEqual(child.parent_id.id, res["company_id"])
+        self.assertEqual(child.type, "delivery")
+        self.assertTrue(child.parent_id.is_company)
+
+    def test_delivery_contact_existing_address_company(self):
+        acme = self.env["res.partner"].create({"name": "Acme Ltd", "is_company": True})
+        res = self.svc.create_delivery_contact(acme.id, self._addr("Jane Doe"))
+        self.assertTrue(res["ok"])
+        self.assertEqual(res["company_id"], acme.id)
+
+    def test_delivery_contact_refuses_client_sae_and_customers(self):
+        customer = self.env["res.partner"].create({
+            "name": "Customer Co", "is_company": True, "customer_rank": 1,
+        })
+        for company in (self.client.id, self.company.partner_id.id, customer.id, True, 0, "5"):
+            res = self.svc.create_delivery_contact(company, self._addr("Jane Doe"))
+            self.assertEqual(res, {"ok": False, "error": "bad_company"}, company)
+
+    def test_delivery_contact_whitelist(self):
+        with self.assertRaises(UserError):
+            self.svc.create_delivery_contact(self._addr("Acme Ltd"), dict(self._addr("X"), user_ids=[1]))
+        with self.assertRaises(UserError):
+            self.svc.create_delivery_contact(self._addr("Acme Ltd"), {"name": " "})
+
+    def test_delivery_contact_only_service_group(self):
+        for user in (self.staff, self.member):
+            with self.assertRaises(AccessError):
+                self.env["mysae.service"].with_user(user).create_delivery_contact(
+                    self._addr("Acme Ltd"), self._addr("John Smith"))
+
+    def test_service_still_cannot_write_partners(self):
+        acme = self.env["res.partner"].create({"name": "Acme Ltd", "is_company": True})
+        with self.assertRaises(AccessError):
+            acme.with_user(self.service).write({"name": "Hacked"})
+
+
 @tagged("post_install", "-at_install")
 class TestMysaeRules(TransactionCase):
     """Record rules: delete only draft orders' records, write only client products."""
@@ -276,3 +321,25 @@ class TestMysaeRules(TransactionCase):
         })
         picking.with_user(self.service).unlink()
         self.assertFalse(picking.exists())
+
+    def test_package_level_only_on_open_transfers(self):
+        def level(state):
+            picking = self.env["stock.picking"].create({
+                "picking_type_id": self.picking_type.id, "partner_id": self.client.id,
+            })
+            package = self.env["stock.quant.package"].create({"name": "MySAE PKG %s" % state})
+            lvl = self.env["stock.package_level"].create({
+                "package_id": package.id, "picking_id": picking.id,
+                "location_dest_id": picking.location_dest_id.id,
+            })
+            picking.state = state
+            return lvl
+
+        done = level("done")
+        with self.assertRaises(AccessError):
+            done.with_user(self.service).unlink()
+        with self.assertRaises(AccessError):
+            done.with_user(self.service).write({"is_done": False})
+        open_level = level("assigned")
+        open_level.with_user(self.service).unlink()
+        self.assertFalse(open_level.exists())

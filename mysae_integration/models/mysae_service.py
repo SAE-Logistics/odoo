@@ -7,6 +7,7 @@ SERVICE_GROUP = "mysae_integration.group_mysae_service"
 CLIENT_ADMIN_GROUP = "sale_goods_order.group_portal_client_admin"
 PORTAL_TEMPLATE = "base.template_portal_user_id"
 SIGNUP_TYPES = ("reset", "signup")
+ADDRESS_FIELDS = ("name", "street", "street2", "city", "zip", "country_id", "phone", "email")
 
 
 def _ilike_exact(value):
@@ -259,3 +260,66 @@ class MysaeService(models.AbstractModel):
         target.password = password  # sudo (via _users): hashes through the inverse
         partner.signup_cancel()
         return {"ok": True}
+
+    # ---- delivery contacts (proposal 005, G2) ----------------------------
+
+    def _address_vals(self, vals):
+        if (
+            not isinstance(vals, dict)
+            or set(vals) - set(ADDRESS_FIELDS)
+            or not isinstance(vals.get("name"), str)
+            or not vals["name"].strip()
+        ):
+            raise UserError(_("Invalid address."))
+        return dict(vals)
+
+    def _address_company_ok(self, parent):
+        """An address-only company: never a client, SAE itself or a customer.
+
+        Delivery and collection addresses are not tied to clients (SAE-Odoo
+        PR #33), so a client's own company can't be the parent.
+        """
+        return bool(
+            parent
+            and parent.active
+            and parent.is_company
+            and not parent.parent_id
+            and not parent.customer_rank
+            # sudo: existence checks only.
+            and not self.env["res.company"].sudo().search_count([("partner_id", "=", parent.id)])
+            and not self._users().search_count([("partner_id.commercial_partner_id", "=", parent.id)])
+        )
+
+    @api.model
+    def create_delivery_contact(self, company, contact):
+        """Create a delivery contact under the recipient's company.
+
+        company: id of an existing address-only company contact, or a dict of
+        address fields for a new one (created here, in the same transaction,
+        so a failure leaves no orphan company).
+        contact: dict of address fields for the delivery contact.
+
+        res.partner create with a parent_id copies the parent's commercial
+        fields onto the new contact with a write, and the service group has
+        no res.partner write, so only that create runs as sudo.
+        Returns {"ok": True, "company_id": id, "id": id} or
+        {"ok": False, "error": "bad_company"}.
+        """
+        self._check_service_caller()
+        Partner = self.env["res.partner"]
+        if isinstance(company, dict):
+            vals = self._address_vals(company)
+            vals.update(is_company=True, parent_id=False)
+            parent = Partner.create(vals)  # plain create: the group has create
+        elif type(company) is int and company > 0:
+            # Read as the integration user, so the res.partner record rules apply.
+            parent = Partner.browse(company).exists()
+            if not self._address_company_ok(parent):
+                return {"ok": False, "error": "bad_company"}
+        else:
+            return {"ok": False, "error": "bad_company"}
+        vals = self._address_vals(contact)
+        vals.update(parent_id=parent.id, type="delivery", is_company=False)
+        # sudo: only for the commercial-field sync write on this new contact.
+        child = Partner.sudo().create(vals)
+        return {"ok": True, "company_id": parent.id, "id": child.id}
