@@ -15,3 +15,6 @@ access_mysae_ir_model_data,mysae ir.model.data,base.model_ir_model_data,group_my
 access_mysae_sae_client_report,mysae sae.client.report,sae_client_reports.model_sae_client_report,group_mysae_service,1,0,0,0
 access_mysae_product_product,mysae product.product,product.model_product_product,group_mysae_service,1,1,0,0
 access_mysae_transport_leg_surcharge_line,mysae sale.transport.leg.surcharge.line,sale_goods_order.model_sale_transport_leg_surcharge_line,group_mysae_service,1,0,0,0
+access_mysae_sale_order_option,mysae sale.order.option,sale_management.model_sale_order_option,group_mysae_service,1,0,0,0
+access_mysae_stock_warehouse_orderpoint,mysae stock.warehouse.orderpoint,stock.model_stock_warehouse_orderpoint,group_mysae_service,1,0,0,0
+access_mysae_stock_package_level,mysae stock.package_level,stock.model_stock_package_level,group_mysae_service,1,1,1,1

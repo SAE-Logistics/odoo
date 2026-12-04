@@ -62,4 +62,15 @@
         <field name="perm_create" eval="False"/>
         <field name="perm_unlink" eval="False"/>
     </record>
+    <!-- Package levels come and go with reservation; never on finished transfers. -->
+    <record id="rule_mysae_stock_package_level_write" model="ir.rule">
+        <field name="name">MySAE: change package levels of open transfers only</field>
+        <field name="model_id" ref="stock.model_stock_package_level"/>
+        <field name="groups" eval="[Command.link(ref('group_mysae_service'))]"/>
+        <field name="domain_force">[('picking_id.state', 'not in', ('done', 'cancel'))]</field>
+        <field name="perm_read" eval="False"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
 </odoo>
