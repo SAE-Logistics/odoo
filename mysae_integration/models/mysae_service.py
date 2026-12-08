@@ -323,3 +323,133 @@ class MysaeService(models.AbstractModel):
         # sudo: only for the commercial-field sync write on this new contact.
         child = Partner.sudo().create(vals)
         return {"ok": True, "company_id": parent.id, "id": child.id}
+
+    # ---- access groups (limiting what portal users can order) -------------
+
+    def _client_groups(self, actor):
+        # Plain search as the integration user (it has full access to the
+        # model); scoped to the actor's own client.
+        return self.env["mysae.access.group"].search([("client_id", "=", actor.partner_id.parent_id.id)])
+
+    def _client_ids(self, actor, product_ids, user_ids):
+        """Validate id lists against the actor's client; None if any is foreign."""
+        client = actor.partner_id.parent_id
+        if not all(type(i) is int and i > 0 for i in list(product_ids) + list(user_ids)):
+            return None
+        # sudo: existence and ownership checks only.
+        products = self.env["product.product"].sudo().browse(product_ids).exists()
+        users = self._users().browse(user_ids).exists()
+        if (
+            len(products) != len(set(product_ids))
+            or len(users) != len(set(user_ids))
+            or any(p.goods_owner_customer_id != client for p in products)
+            or any(not self._portal_user(u.id) or not self._same_client(actor, u) for u in users)
+        ):
+            return None
+        return products, users
+
+    @staticmethod
+    def _group_dict(group):
+        return {"id": group.id, "name": group.name,
+                "product_ids": group.product_ids.ids, "user_ids": group.user_ids.ids}
+
+    @api.model
+    def get_access_groups(self, actor_uid):
+        """The actor's client's access groups, for the client admin's groups page.
+
+        Returns {"ok": True, "groups": [{"id", "name", "product_ids",
+        "user_ids"}], "ungrouped_product_ids": [...]}.
+        """
+        self._check_service_caller()
+        actor = self._client_admin(actor_uid)
+        groups = self._client_groups(actor)
+        ungrouped = self.env["mysae.access.group"]._ungrouped_products(actor.partner_id.parent_id)
+        return {"ok": True, "groups": [self._group_dict(g) for g in groups],
+                "ungrouped_product_ids": ungrouped.ids}
+
+    @api.model
+    def save_access_group(self, actor_uid, group_id, name, product_ids, user_ids, confirm=False):
+        """Create (group_id falsy) or replace an access group of the actor's client.
+
+        product_ids and user_ids are the full new lists. If the change would
+        leave a user in no group (which means no limit) and confirm is not
+        True, nothing is saved and {"ok": False, "error": "would_unlimit",
+        "user_ids": [...]} is returned so MySAE can warn first.
+        Other errors: "invalid", "not_found", "name_taken".
+        """
+        self._check_service_caller()
+        actor = self._client_admin(actor_uid)
+        name = (name or "").strip() if isinstance(name, str) else ""
+        if not name or not isinstance(product_ids, list) or not isinstance(user_ids, list):
+            return {"ok": False, "error": "invalid"}
+        checked = self._client_ids(actor, product_ids, user_ids)
+        if checked is None:
+            return {"ok": False, "error": "invalid"}
+        products, users = checked
+
+        Group = self.env["mysae.access.group"]
+        group = Group.browse()
+        if group_id:
+            if type(group_id) is not int:
+                return {"ok": False, "error": "invalid"}
+            group = self._client_groups(actor).filtered(lambda g: g.id == group_id)
+            if not group:
+                return {"ok": False, "error": "not_found"}
+        if Group.search_count([("client_id", "=", actor.partner_id.parent_id.id),
+                               ("name", "=ilike", _ilike_exact(name)), ("id", "!=", group.id)]):
+            return {"ok": False, "error": "name_taken"}
+
+        if group and confirm is not True:
+            unlimited = group._users_left_unlimited(group.user_ids - users)
+            if unlimited:
+                return {"ok": False, "error": "would_unlimit", "user_ids": unlimited.ids}
+
+        vals = {"name": name, "product_ids": [Command.set(products.ids)],
+                "user_ids": [Command.set(users.ids)]}
+        if group:
+            group.write(vals)
+            words = _("Access group %s changed", name)
+        else:
+            group = Group.create(dict(vals, client_id=actor.partner_id.parent_id.id))
+            words = _("Access group %s created", name)
+        self._note(actor.partner_id.parent_id, actor, words)
+        return {"ok": True, "group": self._group_dict(group)}
+
+    @api.model
+    def delete_access_group(self, actor_uid, group_id, confirm=False):
+        """Delete an access group of the actor's client.
+
+        Same "would_unlimit" warning as save_access_group. Errors: "not_found".
+        """
+        self._check_service_caller()
+        actor = self._client_admin(actor_uid)
+        group = self._client_groups(actor).filtered(lambda g: g.id == group_id)
+        if type(group_id) is not int or not group:
+            return {"ok": False, "error": "not_found"}
+        if confirm is not True:
+            unlimited = group._users_left_unlimited(group.user_ids)
+            if unlimited:
+                return {"ok": False, "error": "would_unlimit", "user_ids": unlimited.ids}
+        name = group.name
+        group.unlink()
+        self._note(actor.partner_id.parent_id, actor, _("Access group %s deleted", name))
+        return {"ok": True}
+
+    @api.model
+    def get_allowed_products(self, actor_uid):
+        """What a portal user may order, for the stock page, search and copies.
+
+        Returns {"ok": True, "limited": False} or {"ok": True, "limited": True,
+        "product_ids": [...]}. Placing the order is checked again in Odoo
+        (sale.order.action_confirm), so this only shapes what MySAE shows.
+        """
+        self._check_service_caller()
+        actor = self._portal_user(actor_uid)
+        if not actor or not actor.active:
+            return {"ok": False, "error": "not_found"}
+        allowed = self.env["mysae.access.group"]._allowed_products(actor)
+        if allowed is None:
+            return {"ok": True, "limited": False}
+        client = actor.partner_id.parent_id
+        return {"ok": True, "limited": True,
+                "product_ids": allowed.filtered(lambda p: p.goods_owner_customer_id == client).ids}
