@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_mysae_access_group_list" model="ir.ui.view">
+        <field name="name">mysae.access.group.list</field>
+        <field name="model">mysae.access.group</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="client_id"/>
+                <field name="name"/>
+                <field name="product_ids" widget="many2many_tags"/>
+                <field name="user_ids" widget="many2many_tags"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_mysae_access_group_form" model="ir.ui.view">
+        <field name="name">mysae.access.group.form</field>
+        <field name="model">mysae.access.group</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <div class="alert alert-info" role="status">
+                        Client admins manage access groups in MySAE. Change one here only when the client asks for help.
+                        A portal user in no group can order all the client's items; client admins are never limited.
+                    </div>
+                    <group>
+                        <field name="name"/>
+                        <field name="client_id" readonly="id"/>
+                    </group>
+                    <notebook>
+                        <page string="Items" name="items">
+                            <field name="product_ids" readonly="not client_id">
+                                <list>
+                                    <field name="default_code"/>
+                                    <field name="name"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Users" name="users">
+                            <field name="user_ids" readonly="not client_id">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="login"/>
+                                    <field name="active"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_mysae_access_group_search" model="ir.ui.view">
+        <field name="name">mysae.access.group.search</field>
+        <field name="model">mysae.access.group</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="client_id"/>
+                <field name="name"/>
+                <field name="product_ids"/>
+                <field name="user_ids"/>
+                <group>
+                    <filter name="group_client" string="Client" context="{'group_by': 'client_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_mysae_access_group" model="ir.actions.act_window">
+        <field name="name">MySAE Access Groups</field>
+        <field name="res_model">mysae.access.group</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_group_client': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No access groups yet</p>
+            <p>Client admins create access groups in MySAE to limit what some of their users can order.</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_mysae_access_group" name="MySAE Access Groups"
+              parent="sale.menu_sale_config" action="action_mysae_access_group" sequence="60"/>
+</odoo>

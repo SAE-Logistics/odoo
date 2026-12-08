@@ -331,6 +331,7 @@ class TestMysaeRules(TransactionCase):
             lvl = self.env["stock.package_level"].create({
                 "package_id": package.id, "picking_id": picking.id,
                 "location_dest_id": picking.location_dest_id.id,
+                "company_id": picking.company_id.id,
             })
             picking.state = state
             return lvl
