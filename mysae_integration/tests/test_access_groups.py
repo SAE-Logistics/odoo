@@ -80,6 +80,9 @@ class TestAccessGroups(TransactionCase):
     def order(self, creator, products, template=None):
         return self.env["sale.order"].create({
             "partner_id": self.client.id,
+            "partner_invoice_id": self.client.id,
+            "partner_shipping_id": self.client.id,
+            "collection_address_id": self.client.id,
             "sale_order_template_id": (template or self.goods_out).id,
             "origin": f"MySAE:{creator.id}",
             "order_line": [Command.create({"product_id": p.id, "product_uom_qty": 1}) for p in products],
