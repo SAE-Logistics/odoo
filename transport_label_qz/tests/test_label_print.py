@@ -94,3 +94,20 @@ class TestLabelPrint(TransactionCase):
         key.public_key().verify(
             base64.b64decode(signature), b"request to sign",
             padding.PKCS1v15(), hashes.SHA512())
+
+    def test_settings_round_trip_pem_fields(self):
+        # Regression: Text fields with config_parameter broke the whole
+        # Settings form (default_get raised on res.config.settings).
+        pem = "-----BEGIN CERTIFICATE-----\nabc\n-----END CERTIFICATE-----"
+        settings = self.env["res.config.settings"].create({
+            "qz_certificate": pem,
+            "qz_private_key": "key\nlines",
+        })
+        settings.execute()
+        params = self.env["ir.config_parameter"]
+        self.assertEqual(params.get_param(qz.PARAM_CERTIFICATE), pem)
+        self.assertEqual(params.get_param(qz.PARAM_PRIVATE_KEY), "key\nlines")
+        values = self.env["res.config.settings"].default_get(
+            ["qz_certificate", "qz_private_key", "qz_label_printer"])
+        self.assertEqual(values["qz_certificate"], pem)
+        self.assertEqual(values["qz_private_key"], "key\nlines")
