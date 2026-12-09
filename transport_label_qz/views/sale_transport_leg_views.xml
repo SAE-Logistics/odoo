@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_sale_transport_leg_form_qz_print" model="ir.ui.view">
+        <field name="name">sale.transport.leg.form.qz.print</field>
+        <field name="model">sale.transport.leg</field>
+        <field name="inherit_id"
+               ref="transport_booking_core.view_sale_transport_leg_form_booking"/>
+        <field name="arch" type="xml">
+            <button name="action_leg_cancel_booking" position="before">
+                <button name="action_leg_print_label"
+                        type="object"
+                        string="Print Label"
+                        icon="fa-print"
+                        invisible="booking_state != 'booked'"/>
+            </button>
+        </field>
+    </record>
+</odoo>
