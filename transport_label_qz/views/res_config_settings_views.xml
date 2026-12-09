@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_qz_label" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.qz.label</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="stock.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <app name="stock" position="inside">
+                <block title="Label Printing (QZ Tray)" name="qz_label_printing">
+                    <setting id="qz_label_printer"
+                             string="Label Printer"
+                             help="Printer that Print Label on a transport leg sends ZPL labels to, through QZ Tray on the user's PC.">
+                        <field name="qz_label_printer"/>
+                    </setting>
+                    <setting id="qz_signing"
+                             string="Silent Printing"
+                             help="Optional. Certificate and private key that sign print requests, so QZ Tray does not ask to Allow each print. Install the certificate on each PC as QZ Tray's override.crt.">
+                        <div class="content-group">
+                            <div class="row mt8">
+                                <label for="qz_certificate" class="col-lg-3 o_light_label"/>
+                                <field name="qz_certificate" placeholder="-----BEGIN CERTIFICATE-----"/>
+                            </div>
+                            <div class="row mt8">
+                                <label for="qz_private_key" class="col-lg-3 o_light_label"/>
+                                <field name="qz_private_key" password="True" placeholder="-----BEGIN PRIVATE KEY-----"/>
+                            </div>
+                        </div>
+                    </setting>
+                </block>
+            </app>
+        </field>
+    </record>
+</odoo>
