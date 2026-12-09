@@ -11,7 +11,7 @@
 #############################################################################
 
 {
-    "name": "DPD Local UK Shipping",
+    "name": "SAE DPD Local UK Shipping",
     "version": "18.0.1.4.0",
     "summary": """
     DPD Local UK shipping integration for Odoo using the current DPD UK REST API

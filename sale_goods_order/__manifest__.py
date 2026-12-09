@@ -1,5 +1,5 @@
 {
-    "name": "Sales: Goods & Transport Orders",
+    "name": "SAE Sales: Goods & Transport Orders",
     "summary": "Adds 'Goods Orders' and 'Transport Orders' to Sales with context-driven behavior and billing automation.",
     "version": "18.0.1.23.0",
     "category": "Sales",
