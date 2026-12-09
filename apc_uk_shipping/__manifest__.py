@@ -10,7 +10,7 @@
 #############################################################################
 
 {
-    "name": "APC UK Shipping",
+    "name": "SAE APC UK Shipping",
     "version": "18.0.1.3.1",
     "summary": """APC Overnight carrier integration for Odoo using the Hypaship
     API v3. Create domestic shipments (Goods Out, Goods In, Transport Order),
