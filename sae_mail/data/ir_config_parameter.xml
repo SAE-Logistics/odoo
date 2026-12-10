@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!-- Guard is ON by default. Only the live production database sets this to "off". -->
+    <record id="param_mode" model="ir.config_parameter">
+        <field name="key">sae_mail.mode</field>
+        <field name="value">allowlist</field>
+    </record>
+</odoo>
