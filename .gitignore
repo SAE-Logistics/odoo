@@ -12,7 +12,7 @@ odoo.conf
 
 # --- Claude Code / editor local state ---
 .claude/
-CLAUDE.md
+CLAUDE.local.md
 .opencode-mem-project
 .idea/
 .vscode/
