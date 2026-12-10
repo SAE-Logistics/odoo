@@ -5,6 +5,11 @@ adapter hints) and `README.md` (module table, branch rules).
 
 @AGENTS.md
 
+## Response style
+
+Work in Caveman Lite mode by default: short, concise answers with no fluff.
+Give a full explanation only when one is asked for.
+
 ## What this is
 
 Monorepo of SAE Logistics custom and vendored **Odoo 18** addons. One plain
