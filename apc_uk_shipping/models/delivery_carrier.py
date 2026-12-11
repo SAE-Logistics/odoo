@@ -501,10 +501,16 @@ class DeliveryCarrier(models.Model):
         self.ensure_one()
         self._apc_check_required_config()
         client = ApcApiClient(self)
-        try:
-            client.call("GET", "Orders.json", params={"size": 1})
-        except Exception:
-            pass
+        # Most failures (bad login, unreachable host) raise from the client
+        # (HTTP >= 400). A top-level Messages block on a 2xx reply is also an
+        # error; a valid login returns Orders (possibly "NO ORDER FOUND").
+        data = client.call("GET", "Orders.json", params={"size": 1})
+        messages = data.get("Messages") if isinstance(data, dict) else None
+        if isinstance(messages, dict) and messages.get("Code"):
+            raise UserError(_("APC connection failed: %(code)s %(desc)s") % {
+                "code": messages.get("Code"),
+                "desc": messages.get("Description") or "",
+            })
         return {
             "type": "ir.actions.client",
             "tag": "display_notification",
