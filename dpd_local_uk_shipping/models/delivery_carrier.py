@@ -99,6 +99,24 @@ class DeliveryCarrier(models.Model):
         domain=[("package_carrier_type", "=", "dpd_local")],
     )
 
+    # Changing any of these points the carrier at a different DPD account or
+    # host, so cached tokens from the old one must not be reused.
+    _DPD_LOCAL_AUTH_FIELDS = (
+        "dpd_local_environment",
+        "dpd_local_api_key",
+        "dpd_local_api_secret",
+    )
+
+    def write(self, vals):
+        if any(f in vals for f in self._DPD_LOCAL_AUTH_FIELDS):
+            vals = dict(
+                vals,
+                dpd_local_access_token=False,
+                dpd_local_refresh_token=False,
+                dpd_local_token_expiry=0,
+            )
+        return super().write(vals)
+
     # ====================================================================
     # Configuration helpers
     # ====================================================================
@@ -125,7 +143,9 @@ class DeliveryCarrier(models.Model):
         self.ensure_one()
         self._dpd_local_check_required_config()
         client = DpdLocalApiClient(self)
-        client.get_access_token()
+        # Always log in fresh: a cached token proves nothing about the
+        # credentials currently on the form.
+        client._login()
         return {
             "type": "ir.actions.client",
             "tag": "display_notification",
