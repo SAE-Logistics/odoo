@@ -21,3 +21,14 @@ class ProductTemplate(models.Model):
         help="VAT on this extra charge for UK jobs. On international jobs (any leg starts "
              "or ends outside the UK) every extra charge is 0%, whatever this rule says.",
     )
+
+    invoice_service_type = fields.Selection(
+        [
+            ("warehouse", "Warehouse"),
+            ("transport", "Transport"),
+        ],
+        string="Invoice As",
+        help="Which invoice this charge goes on, whatever the order type. Leave empty "
+             "to follow the order (transport legs and transport orders go on the "
+             "transport invoice, everything else on the warehouse invoice).",
+    )

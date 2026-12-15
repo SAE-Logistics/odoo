@@ -9,3 +9,4 @@ from . import test_order_list_columns
 from . import test_service_only_picking
 from . import test_leg_instructions_from_notes
 from . import test_charge_line_sections
+from . import test_sundry_charges

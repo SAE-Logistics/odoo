@@ -73,4 +73,26 @@
         <field name="perm_create" eval="False"/>
         <field name="perm_unlink" eval="True"/>
     </record>
+    <!-- Sundry Charges orders (waste, labour) are billed by SAE staff only and are
+         not shown in MySAE before they are invoiced. -->
+    <record id="rule_mysae_sale_order_hide_sundry" model="ir.rule">
+        <field name="name">MySAE: no Sundry Charges orders</field>
+        <field name="model_id" ref="sale.model_sale_order"/>
+        <field name="groups" eval="[Command.link(ref('group_mysae_service'))]"/>
+        <field name="domain_force">['|', ('sale_order_template_id', '=', False), ('sale_order_template_id.order_type', '!=', 'sundry')]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_mysae_sale_order_line_hide_sundry" model="ir.rule">
+        <field name="name">MySAE: no Sundry Charges order lines</field>
+        <field name="model_id" ref="sale.model_sale_order_line"/>
+        <field name="groups" eval="[Command.link(ref('group_mysae_service'))]"/>
+        <field name="domain_force">['|', ('order_id.sale_order_template_id', '=', False), ('order_id.sale_order_template_id.order_type', '!=', 'sundry')]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
 </odoo>

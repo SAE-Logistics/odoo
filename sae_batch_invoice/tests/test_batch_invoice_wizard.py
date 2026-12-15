@@ -445,3 +445,40 @@ class TestBatchInvoiceWizard(AccountTestInvoicingCommon):
         group = self._run().group_line_ids
         self.assertEqual(group.family, "warehouse")
         self.assertFalse(group.region)
+
+    def _make_sundry_order(self, date_order):
+        template = self.env.ref("sale_goods_order.sale_order_template_sundry")
+        order = self._make_order(template=template)
+        order.date_order = date_order
+        return order
+
+    def test_sundry_order_is_billed_on_warehouse_invoice_with_goods(self):
+        goods = self._make_goods_order(datetime(2026, 10, 5, 12, 0))
+        sundry = self._make_sundry_order(datetime(2026, 10, 20, 12, 0))
+        group = self._run().group_line_ids
+        self.assertEqual(len(group), 1)
+        self.assertEqual(group.family, "warehouse")
+        self.assertEqual(group.order_ids, goods | sundry)
+
+    def test_sundry_order_waits_for_month_of_its_order_date(self):
+        self._make_sundry_order(datetime(2026, 11, 3, 12, 0))
+        self.assertFalse(self._run().group_line_ids)
+
+    def test_sundry_order_in_goods_only_run(self):
+        self._make_sundry_order(datetime(2026, 10, 20, 12, 0))
+        self.assertTrue(self._run(order_family="goods").group_line_ids)
+        with self.assertRaises(UserError):
+            self._run(order_family="transport")
+
+    def test_warehouse_product_on_transport_order_goes_to_warehouse_invoice(self):
+        order = self._make_transport_order(datetime(2026, 10, 5, 12, 0))
+        waste = self.env["product.product"].create({
+            "name": "Wee Waste",
+            "type": "service",
+            "invoice_policy": "order",
+            "list_price": 2.5,
+            "invoice_service_type": "warehouse",
+        })
+        order.order_line = [(0, 0, {"product_id": waste.id, "product_uom_qty": 4, "price_unit": 2.5})]
+        families = set(self._run().group_line_ids.mapped("family"))
+        self.assertEqual(families, {"transport", "warehouse"})

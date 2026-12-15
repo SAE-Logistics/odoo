@@ -23,4 +23,18 @@
         <field name="padding">5</field>
         <field name="company_id" eval="False"/>
     </record>
+
+    <record id="seq_sale_order_sundry" model="ir.sequence">
+        <field name="name">Sundry Charges Order</field>
+        <field name="code">sale.order.sundry</field>
+        <field name="prefix">SC</field>
+        <field name="padding">5</field>
+        <field name="company_id" eval="False"/>
+    </record>
+
+    <record id="sale_order_template_sundry" model="sale.order.template">
+        <field name="name">Sundry Charges</field>
+        <field name="order_type">sundry</field>
+        <field name="company_id" eval="False"/>
+    </record>
 </odoo>
