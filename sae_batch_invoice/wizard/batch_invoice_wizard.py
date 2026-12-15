@@ -56,7 +56,7 @@ class SaeBatchInvoiceWizard(models.TransientModel):
     order_family = fields.Selection(
         [
             ("all", "Goods and Transport"),
-            ("goods", "Goods Only"),
+            ("goods", "Goods and Sundry Only"),
             ("transport", "Transport Only"),
         ],
         required=True,
@@ -87,12 +87,16 @@ class SaeBatchInvoiceWizard(models.TransientModel):
     def _get_order_types(self):
         self.ensure_one()
         if self.order_family == "goods":
-            return ["goods_in", "goods_out"]
+            return ["goods_in", "goods_out", "sundry"]
         if self.order_family == "transport":
             return ["transport"]
-        return ["goods_in", "goods_out", "transport"]
+        return ["goods_in", "goods_out", "transport", "sundry"]
 
     def _get_line_family(self, line):
+        # Set from the product's "Invoice As" (e.g. sundry charges added to a
+        # transport job): goes on the warehouse invoice whatever the order type.
+        if line.invoice_service_type == "warehouse":
+            return "warehouse"
         if line.order_id.order_type == "transport":
             return "transport"
         if (
@@ -173,6 +177,9 @@ class SaeBatchInvoiceWizard(models.TransientModel):
         """
         if order.order_type == "transport":
             return self._get_transport_billing_date(order)
+        if order.order_type == "sundry":
+            # No picking or legs to finish: the order date is the day of the work.
+            return order.date_order, False, False
         return self._get_goods_billing_date(order)
 
     def _get_order_domain(self):

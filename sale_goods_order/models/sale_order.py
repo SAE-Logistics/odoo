@@ -21,6 +21,7 @@ ORDER_TYPE = [
         ('goods_in', 'Goods In Order'),
         ('goods_out', 'Goods Out Order'),
         ('transport', 'Transport Order'),
+        ('sundry', 'Sundry Charges'),
     ]
 
 PICKING_TYPE = [
@@ -92,7 +93,7 @@ class SaleOrder(models.Model):
             term = self.env.ref("account.account_payment_term_30days", raise_if_not_found=False)
             if term:
                 invoice_vals["invoice_payment_term_id"] = term.id
-        if self.order_type in ("goods_in", "goods_out", "transport") and self.cost_centre_id:
+        if self.order_type in ("goods_in", "goods_out", "transport", "sundry") and self.cost_centre_id:
             invoice_vals["ref"] = self.cost_centre_id.display_name
         return invoice_vals
 
@@ -268,6 +269,7 @@ class SaleOrder(models.Model):
             'goods_in': 'sale.order.goods.in',
             'goods_out': 'sale.order.goods.out',
             'transport': 'sale.order.transport',
+            'sundry': 'sale.order.sundry',
         }
         template_ids = [
             vals.get('sale_order_template_id')
@@ -817,16 +819,16 @@ class SaleOrder(models.Model):
     @api.constrains("sale_order_template_id", "order_line")
     def _check_transport_order_has_no_stock_moves(self):
         """
-        You said all products in default order_line will be services for transport orders.
-        This prevents accidental stockable/consu items from sneaking in.
+        Transport and Sundry Charges orders have no pickings, so their lines
+        must be services. This stops stockable/consumable items sneaking in.
         """
         for order in self:
-            if order.order_type != "transport":
+            if order.order_type not in ("transport", "sundry"):
                 continue
             bad = order.order_line.filtered(lambda l: l.product_id and l.product_id.type != "service")
             if bad:
                 raise ValidationError(_(
-                    "Transport orders must not contain stockable/consumable products in Order Lines.\n"
+                    "Transport and Sundry Charges orders must not contain stockable/consumable products.\n"
                     "Please use only Service products in order_line."
                 ))
 
@@ -932,6 +934,21 @@ class SaleOrderLine(models.Model):
         )
 
     @api.model
+    def _add_product_service_type_to_vals_list(self, vals_list):
+        """Default a new line's invoice service type from its product.
+
+        A product with "Invoice As" set (e.g. sundry waste/labour charges set to
+        Warehouse) keeps that split on any order, including Transport jobs.
+        """
+        for vals in vals_list:
+            if vals.get('invoice_service_type') or not vals.get('product_id'):
+                continue
+            product = self.env['product.product'].browse(vals['product_id'])
+            if product.invoice_service_type:
+                vals['invoice_service_type'] = product.invoice_service_type
+        return vals_list
+
+    @api.model
     def _add_product_taxes_to_vals_list(self, vals_list):
         for vals in vals_list:
             self._add_product_taxes_to_vals(vals)
@@ -954,7 +971,7 @@ class SaleOrderLine(models.Model):
                 or self.transport_surcharge_charge_line
             ):
                 service_type = 'transport'
-            elif self.order_id.order_type in ('goods_in', 'goods_out'):
+            elif self.order_id.order_type in ('goods_in', 'goods_out', 'sundry'):
                 service_type = 'warehouse'
         if service_type:
             values['invoice_service_type'] = service_type
@@ -1005,6 +1022,7 @@ class SaleOrderLine(models.Model):
         contains_move_ids = any(vals.get("move_ids") for vals in vals_list)
         if not contains_move_ids:
             # No special handling → normal behavior
+            self._add_product_service_type_to_vals_list(vals_list)
             self._add_product_taxes_to_vals_list(vals_list)
             return super(SaleOrderLine, self).create(vals_list)
 
@@ -1082,17 +1100,26 @@ class SaleOrderLine(models.Model):
             return self.env["sale.order.line"]
 
         # 4) Create remaining lines normally
+        self._add_product_service_type_to_vals_list(lines_to_create)
         self._add_product_taxes_to_vals_list(lines_to_create)
         return super(SaleOrderLine, self).create(lines_to_create)
 
     def write(self, vals):
+        if vals.get('product_id') and 'invoice_service_type' not in vals:
+            product_service_type = self.env['product.product'].browse(vals['product_id']).invoice_service_type
+            if product_service_type:
+                vals = dict(vals, invoice_service_type=product_service_type)
         if vals.get('product_id') and 'tax_id' not in vals and not self.env.context.get('skip_sale_goods_order_tax_write'):
             product = self.env['product.product'].browse(vals['product_id'])
             for line in self:
                 order = self.env['sale.order'].browse(vals.get('order_id')) if vals.get('order_id') else line.order_id
+                if vals.get('invoice_service_type'):
+                    is_transport = vals['invoice_service_type'] == 'transport'
+                else:
+                    is_transport = line._is_transport_charge_line()
                 line.with_context(skip_sale_goods_order_tax_write=True).write({
                     'tax_id': [(6, 0, self._get_product_sale_tax_ids(
-                        product, order, is_transport=line._is_transport_charge_line(),
+                        product, order, is_transport=is_transport,
                     ))]
                 })
         return super().write(vals)

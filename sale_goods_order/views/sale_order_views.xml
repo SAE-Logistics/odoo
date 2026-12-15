@@ -80,14 +80,16 @@
                 </xpath>
 
                 <xpath expr="//notebook/page[@name='order_lines']/field[@name='order_line']/list" position="inside">
-                    <button name="action_open_transport_legs" type="object" class="btn-primary" string="View Legs"/>
+                    <button name="action_open_transport_legs" type="object" class="btn-primary" string="View Legs"
+                            column_invisible="parent.order_type == 'sundry'"/>
                 </xpath>
 
                 <xpath expr="//notebook/page[@name='order_lines']/field[@name='order_line']/list/field[@name='product_id']" position="before">
                     <field name="order_type" column_invisible="1"/>
-                    <field name="package_type_id" column_invisible="parent.order_type == 'transport'"/>
-                    <button name="add_view_package_details" type="object" icon="fa-archive" title="Package Details"/>
-                    <field name="package_qty"/>
+                    <field name="package_type_id" column_invisible="parent.order_type in ('transport', 'sundry')"/>
+                    <button name="add_view_package_details" type="object" icon="fa-archive" title="Package Details"
+                            column_invisible="parent.order_type == 'sundry'"/>
+                    <field name="package_qty" column_invisible="parent.order_type == 'sundry'"/>
                     <field name="total_weight"/>
                 </xpath>
 
@@ -253,9 +255,10 @@
             <field name="arch" type="xml">
                 <xpath expr="//filter[@name='my_sale_orders_filter']" position="after">
                     <separator/>
-                    <!-- Open = not yet planned: no legs, or a leg with neither a carrier service nor marked internal. -->
+                    <!-- Open = not yet planned: no legs, or a leg with neither a carrier service nor marked internal.
+                         Sundry Charges orders have no legs to plan, so they are never Open. -->
                     <filter string="Open Orders" name="open_orders"
-                            domain="[('state', '!=', 'cancel'), ('no_transport_needed', '=', False), '|', ('transport_all_leg_ids', '=', False), ('transport_all_leg_ids', 'any', [('carrier_service_id', '=', False), ('is_internal', '=', False)])]"/>
+                            domain="[('state', '!=', 'cancel'), ('order_type', '!=', 'sundry'), ('no_transport_needed', '=', False), '|', ('transport_all_leg_ids', '=', False), ('transport_all_leg_ids', 'any', [('carrier_service_id', '=', False), ('is_internal', '=', False)])]"/>
                     <!-- In Progress = planned but not finished: every leg has a carrier service or is
                          internal (or no transport is needed), and the job is not finished under the
                          To Invoice rule below. Orders that are Completed (billed on posted
@@ -267,7 +270,7 @@
                          sae_batch_invoice: all legs completed, or all goods pickings validated,
                          ignoring material pickings and those in the other direction. -->
                     <filter string="To Invoice" name="ready_to_invoice"
-                            domain="[('state', '=', 'sale'), ('invoice_status', '=', 'to invoice'), '|', '&amp;', ('order_type', '=', 'transport'), ('transport_leg_status', '=', 'completed'), '|', '&amp;', '&amp;', ('order_type', '=', 'goods_out'), ('picking_ids', 'any', [('picking_type_code', '=', 'outgoing'), ('is_material_picking', '=', False), ('state', '=', 'done')]), ('picking_ids', 'not any', [('picking_type_code', '=', 'outgoing'), ('is_material_picking', '=', False), ('state', 'not in', ['done', 'cancel'])]), '&amp;', '&amp;', ('order_type', '=', 'goods_in'), ('picking_ids', 'any', [('picking_type_code', '=', 'incoming'), ('is_material_picking', '=', False), ('state', '=', 'done')]), ('picking_ids', 'not any', [('picking_type_code', '=', 'incoming'), ('is_material_picking', '=', False), ('state', 'not in', ['done', 'cancel'])])]"/>
+                            domain="[('state', '=', 'sale'), ('invoice_status', '=', 'to invoice'), '|', ('order_type', '=', 'sundry'), '|', '&amp;', ('order_type', '=', 'transport'), ('transport_leg_status', '=', 'completed'), '|', '&amp;', '&amp;', ('order_type', '=', 'goods_out'), ('picking_ids', 'any', [('picking_type_code', '=', 'outgoing'), ('is_material_picking', '=', False), ('state', '=', 'done')]), ('picking_ids', 'not any', [('picking_type_code', '=', 'outgoing'), ('is_material_picking', '=', False), ('state', 'not in', ['done', 'cancel'])]), '&amp;', '&amp;', ('order_type', '=', 'goods_in'), ('picking_ids', 'any', [('picking_type_code', '=', 'incoming'), ('is_material_picking', '=', False), ('state', '=', 'done')]), ('picking_ids', 'not any', [('picking_type_code', '=', 'incoming'), ('is_material_picking', '=', False), ('state', 'not in', ['done', 'cancel'])])]"/>
                     <!-- Completed = fully billed on posted invoices, none still in draft. -->
                     <filter string="Completed" name="order_completed"
                             domain="[('state', '=', 'sale'), ('invoice_status', '=', 'invoiced'), ('order_line.invoice_lines.parent_state', '=', 'posted'), ('order_line', 'not any', [('invoice_lines', 'any', [('parent_state', '=', 'draft')])])]"/>
@@ -276,6 +279,7 @@
                     <filter string="Goods In" name="goods_in_orders" domain="[('order_type', '=', 'goods_in')]"/>
                     <filter string="Goods Out" name="goods_out_orders" domain="[('order_type', '=', 'goods_out')]"/>
                     <filter string="Transport" name="transport_orders" domain="[('order_type', '=', 'transport')]"/>
+                    <filter string="Sundry Charges" name="sundry_orders" domain="[('order_type', '=', 'sundry')]"/>
                 </xpath>
             </field>
         </record>
