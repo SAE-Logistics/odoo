@@ -22,7 +22,7 @@
         <field name="report_type">qweb-pdf</field>
         <field name="report_name">sale_goods_order.report_picking_and_delivery</field>
         <field name="report_file">sale_goods_order.report_picking_and_delivery</field>
-        <field name="print_report_name">'Picking and Delivery Slip - %s - %s' % (object.partner_id.name or '', object.name)</field>
+        <field name="print_report_name">'Picking and Delivery Slip - %s - %s' % (object.sale_id.name or object.origin or object.name, object.partner_id.name or '')</field>
     </record>
 
     <template id="report_picking_and_delivery">
