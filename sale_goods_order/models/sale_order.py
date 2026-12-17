@@ -1,4 +1,4 @@
-from odoo import api, fields, models, _
+from odoo import Command, api, fields, models, _
 from odoo.exceptions import UserError, ValidationError
 
 
@@ -260,9 +260,38 @@ class SaleOrder(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         self._set_order_type_sequence_names(vals_list)
+        self._set_template_order_lines(vals_list)
         orders = super().create(vals_list)
         orders._check_no_transport_needed_allowed()
         return orders
+
+    def _set_template_order_lines(self, vals_list):
+        """Fill in the template's lines when an order is created without any.
+
+        The form applies the template lines through an onchange, which API
+        callers (n8n, MySAE, scripts) never trigger. Without them the order has
+        no Fulfillment/Transport sections, so charge lines added later cannot
+        be placed and all sort at the default sequence.
+        """
+        Template = self.env['sale.order.template']
+        Partner = self.env['res.partner']
+        for vals in vals_list:
+            if vals.get('order_line') or not vals.get('sale_order_template_id'):
+                continue
+            partner = Partner.browse(vals.get('partner_id'))
+            template = Template.browse(vals['sale_order_template_id']).with_context(
+                lang=partner.lang or self.env.lang,
+            )
+            line_vals = [
+                line._prepare_order_line_values()
+                for line in template.sale_order_template_line_ids
+            ]
+            if not line_vals:
+                continue
+            # Same as the onchange: the first line sorts before anything
+            # added later with the default sequence of 10.
+            line_vals[0]['sequence'] = -99
+            vals['order_line'] = [Command.create(v) for v in line_vals]
 
     def _set_order_type_sequence_names(self, vals_list):
         sequence_by_order_type = {
