@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!--
+        Picking Slip + Delivery Slip in one PDF, for the Print button on a
+        delivery order that is ready to pick (see StockPicking.do_print_picking).
+
+        The office prints both slips together and hands them to the warehouse:
+        the picking slip comes back to the office, the delivery slip goes in the
+        box. Each transfer gets its picking slip followed by its delivery slip,
+        so a multi-transfer print keeps each order's pair together.
+
+        Both slips render through the standard templates (and so pick up the SAE
+        customisations in picking_slip_templates.xml and
+        delivery_slip_templates.xml). Not bound to the Print (cog) menu: the two
+        standard reports stay there unchanged.
+    -->
+
+    <record id="action_report_picking_and_delivery" model="ir.actions.report">
+        <field name="name">Picking Slip and Delivery Slip</field>
+        <field name="model">stock.picking</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">sale_goods_order.report_picking_and_delivery</field>
+        <field name="report_file">sale_goods_order.report_picking_and_delivery</field>
+        <field name="print_report_name">'Picking and Delivery Slip - %s - %s' % (object.partner_id.name or '', object.name)</field>
+    </record>
+
+    <template id="report_picking_and_delivery">
+        <t t-foreach="docs" t-as="o">
+            <t t-call="stock.report_picking">
+                <t t-set="docs" t-value="o"/>
+            </t>
+            <t t-call="stock.report_delivery_document" t-lang="o._get_report_lang()"/>
+        </t>
+    </template>
+
+</odoo>
