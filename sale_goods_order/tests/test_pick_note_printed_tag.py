@@ -25,6 +25,7 @@ class TestPickNotePrintedTag(TransactionCase):
             'partner_shipping_id': self.customer.id,
             'collection_address_id': self.customer.id,
             'sale_order_template_id': template.id,
+            'order_line': [(0, 0, {'product_id': self.product.id, 'product_uom_qty': 1})],
         })
 
     def _ready_picking(self, order, picking_type=None):
@@ -43,6 +44,8 @@ class TestPickNotePrintedTag(TransactionCase):
                 'product_uom': self.product.uom_id.id,
                 'location_id': src.id,
                 'location_dest_id': dest.id,
+                'sale_line_id': order.order_line.filtered(
+                    lambda line: line.product_id == self.product)[:1].id,
             })],
         })
         picking.action_confirm()
