@@ -1,7 +1,7 @@
 {
     "name": "SAE Sales: Goods & Transport Orders",
     "summary": "Adds 'Goods Orders' and 'Transport Orders' to Sales with context-driven behavior and billing automation.",
-    "version": "18.0.1.24.0",
+    "version": "18.0.1.25.0",
     "category": "Sales",
     "author": "rahways",
     "license": "LGPL-3",
@@ -37,6 +37,7 @@
         "report/goods_invoice_templates.xml",
         "report/delivery_slip_templates.xml",
         "report/picking_slip_templates.xml",
+        "report/picking_delivery_combined_templates.xml",
     ],
     "assets": {
         "web.assets_backend": [

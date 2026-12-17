@@ -142,6 +142,23 @@ class StockPicking(models.Model):
             done_pickings._update_goods_order_metrics()
         return res
 
+    def do_print_picking(self):
+        """Print button on a ready transfer: delivery orders get both slips.
+
+        SAE prints the picking slip and the delivery slip together and hands
+        both to the warehouse, so on delivery orders the button returns one PDF
+        with each transfer's picking slip followed by its delivery slip. The
+        standard method still runs first (it marks the transfers as printed).
+        Receipts, internal transfers and mixed selections keep the standard
+        picking slip. After validation Odoo's other Print button (Delivery
+        Slip only) applies, unchanged.
+        """
+        action = super().do_print_picking()
+        if self and all(p.picking_type_code == 'outgoing' for p in self):
+            return self.env.ref(
+                'sale_goods_order.action_report_picking_and_delivery'
+            ).report_action(self)
+        return action
 
     def write(self, vals):
         res = super().write(vals)
