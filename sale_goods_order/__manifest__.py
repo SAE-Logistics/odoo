@@ -39,6 +39,7 @@
         "report/delivery_slip_templates.xml",
         "report/picking_slip_templates.xml",
         "report/picking_delivery_combined_templates.xml",
+        "report/picking_report_file_names.xml",
     ],
     "assets": {
         "web.assets_backend": [

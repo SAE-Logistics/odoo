@@ -13,3 +13,4 @@ from . import test_sundry_charges
 from . import test_template_lines_on_create
 from . import test_print_picking_and_delivery
 from . import test_pick_note_printed_tag
+from . import test_print_file_names

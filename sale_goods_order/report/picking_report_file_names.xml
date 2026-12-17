@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!--
+        PDF file names for the transfer slips lead with the sales order number
+        (e.g. "Delivery Slip - GO00392 - Devi Grewal.pdf"), because SAE refers to
+        jobs by order number, not by transfer reference. Falls back to the
+        transfer's Source, then its own reference, for transfers without an order.
+        Only the file name changes; the documents are untouched. Odoo uses the
+        plain report name when several transfers are printed at once.
+    -->
+
+    <record id="stock.action_report_delivery" model="ir.actions.report">
+        <field name="print_report_name">'Delivery Slip - %s - %s' % (object.sale_id.name or object.origin or object.name, object.partner_id.name or '')</field>
+    </record>
+
+    <record id="stock.action_report_picking" model="ir.actions.report">
+        <field name="print_report_name">'Picking Slip - %s - %s' % (object.sale_id.name or object.origin or object.name, object.partner_id.name or '')</field>
+    </record>
+
+</odoo>
