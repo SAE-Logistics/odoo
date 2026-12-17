@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+
+    <!-- Set and cleared automatically on Goods Out orders, see
+         StockPicking._sync_pick_note_printed_tag. noupdate so the name and colour
+         can be changed in Odoo without an upgrade resetting them. -->
+    <record id="tag_pick_note_printed" model="crm.tag">
+        <field name="name">Pick note printed</field>
+        <field name="color">3</field>
+    </record>
+
+</odoo>

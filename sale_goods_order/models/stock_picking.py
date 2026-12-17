@@ -1,6 +1,6 @@
 from collections import defaultdict
 
-from odoo import _, api, fields, models
+from odoo import Command, _, api, fields, models
 from odoo.exceptions import ValidationError
 from odoo.tools.float_utils import float_round
 
@@ -154,11 +154,56 @@ class StockPicking(models.Model):
         Slip only) applies, unchanged.
         """
         action = super().do_print_picking()
+        self._sync_pick_note_printed_tag(post_note=True)
         if self and all(p.picking_type_code == 'outgoing' for p in self):
             return self.env.ref(
                 'sale_goods_order.action_report_picking_and_delivery'
             ).report_action(self)
         return action
+
+    def _sync_pick_note_printed_tag(self, post_note=False):
+        """Keep the "Pick note printed" tag on Goods Out orders in step with
+        their delivery orders, so the office can see on the order list that the
+        pick note has been printed and is with (or on its way to) the warehouse.
+
+        The tag is on while any delivery order of the order was printed with the
+        Print button (`printed`) and is not yet done or cancelled; validation or
+        cancellation takes it off. Prints from the cog menu do not set `printed`
+        in standard Odoo, so they do not tag. With `post_note`, a chatter note on
+        the order records who printed which delivery order.
+
+        sudo: warehouse users validate pickings without write access to sales
+        orders.
+        """
+        tag = self.env.ref('sale_goods_order.tag_pick_note_printed', raise_if_not_found=False)
+        outgoing = self.filtered(
+            lambda p: p.picking_type_code == 'outgoing'
+            and p.sale_id.order_type == 'goods_out'
+        )
+        if not tag or not outgoing:
+            return
+        for order in outgoing.sale_id.sudo():
+            waiting = order.picking_ids.filtered(
+                lambda p: p.picking_type_code == 'outgoing'
+                and p.printed
+                and p.state not in ('done', 'cancel')
+            )
+            if waiting and tag not in order.tag_ids:
+                order.tag_ids = [Command.link(tag.id)]
+            elif not waiting and tag in order.tag_ids:
+                order.tag_ids = [Command.unlink(tag.id)]
+        if post_note:
+            for picking in outgoing:
+                picking.sale_id.sudo().message_post(
+                    body=_("Pick note printed: %s", picking.name),
+                    author_id=self.env.user.partner_id.id,
+                    subtype_xmlid='mail.mt_note',
+                )
+
+    def action_cancel(self):
+        res = super().action_cancel()
+        self._sync_pick_note_printed_tag()
+        return res
 
     def write(self, vals):
         res = super().write(vals)
@@ -599,6 +644,7 @@ class StockPicking(models.Model):
         )
         for mat_picking in material_pickings:
             mat_picking.source_picking_id._recompute_consumed_products()
+        self._sync_pick_note_printed_tag()
         return res
     #     if self.sale_id and self.sale_id.order_type != 'standard':
     #         print("called during deliveries as well")
