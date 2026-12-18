@@ -35,6 +35,20 @@
                            readonly="state == 'cancel'"/>
                 </xpath>
 
+                <!-- Job summary: display-only copies of key details kept on the
+                     tabs. Edit them on their own tabs; these update live. -->
+                <xpath expr="//group[@name='order_details']" position="inside">
+                    <group name="job_summary" string="Job Summary" colspan="2"
+                           invisible="order_type not in ['goods_in', 'goods_out', 'transport']">
+                        <field name="commitment_date" string="Delivery Date" readonly="1"/>
+                        <field name="order_note" readonly="1"/>
+                        <field name="summary_collection_postcode" readonly="1"/>
+                        <field name="collect_note" readonly="1"/>
+                        <field name="summary_delivery_postcode" readonly="1"/>
+                        <field name="deliver_note" readonly="1"/>
+                    </group>
+                </xpath>
+
                 <xpath expr="//field[@name='sale_order_template_id']" position="attributes">
                     <attribute name="domain">[('order_type', 'in', ['goods_in', 'goods_out'])] if context.get('ord_type') == 'goods' else [('order_type', '=', 'transport')] if context.get('ord_type') == 'transport' else []
                     </attribute>
