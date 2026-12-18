@@ -8,6 +8,19 @@ be plugged into that PC or shared from another PC on the network.
 Only ZPL labels print. Set the carrier's label format to Zebra (ZPL) and its
 DPI to match the printer (203 for SAE's TSC TA210 and Zebra GK420d).
 
+## Collect label
+
+**Print Collect Label** on a Transport order prints 2 copies of a label for
+a return pack: "Collect From" with the first leg's pickup contact and
+address, the order's customer reference, the customer name, the order
+number, and the company website and phone.
+
+The label is laid out for 4x4 in stock (812 x 812 dots at 203 dpi). It sends
+no label length, so the printer feeds to the gap it calibrated for and the
+same label prints on 4x4 or 4x6 stock (the bottom of a 4x6 stays blank).
+The printer must be set to gap (non-continuous) media and calibrated for
+the stock loaded.
+
 ## Odoo setup
 
 Inventory → Configuration → Settings → **Label Printing (QZ Tray)**:
