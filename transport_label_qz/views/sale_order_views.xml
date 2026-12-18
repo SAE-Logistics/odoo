@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_order_form_qz_collect_label" model="ir.ui.view">
+        <field name="name">sale.order.form.qz.collect.label</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale_goods_order.sale_order_form_inherit_order_type"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button name="action_print_collect_label"
+                        type="object"
+                        string="Print Collect Label"
+                        icon="fa-print"
+                        invisible="order_type != 'transport' or not has_transport_legs"
+                        help="Print the label for a return pack: where it is collected from and the job reference."/>
+            </xpath>
+        </field>
+    </record>
+</odoo>
