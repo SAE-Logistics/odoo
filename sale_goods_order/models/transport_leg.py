@@ -422,7 +422,14 @@ class SaleTransportLeg(models.Model):
         self._check_no_transport_needed_on_records(vals=vals)
         lines_before = self.mapped('order_line_id')
         orders_before = self.mapped('order_id')
+        old_destinations = {}
+        if 'to_location' in vals and not self.env.context.get('skip_leg_chaining'):
+            old_destinations = {
+                leg.id: (leg.to_location, leg.to_contact) for leg in self
+            }
         res = super().write(vals)
+        if old_destinations:
+            self._chain_next_leg_start(old_destinations)
         self._assign_goods_delivery_order_lines()
         lines_after = self.mapped('order_line_id')
 
@@ -438,6 +445,81 @@ class SaleTransportLeg(models.Model):
             # Which leg is first / last may have changed.
             affected_orders.exists()._sync_leg_instructions()
         return res
+
+    def _get_next_leg(self):
+        """The leg after this one on the same order, in route order."""
+        self.ensure_one()
+        if not self.order_id:
+            return self.browse()
+        legs = self.order_id.transport_all_leg_ids.sorted(
+            key=lambda leg: (leg.sequence, leg.id))
+        position = list(legs).index(self) if self in legs else -1
+        if position < 0 or position + 1 >= len(legs):
+            return self.browse()
+        return legs[position + 1]
+
+    def _leg_chaining_block_reason(self):
+        """Why this leg's start must not be moved automatically, or ''.
+
+        Only legs nobody has committed to yet are moved: once a carrier
+        service is selected, the leg is an own-fleet job, or it has been
+        booked or has moved on, the collection address is part of an
+        arrangement made outside Odoo and must be changed by hand.
+        """
+        self.ensure_one()
+        if self.state != 'scheduled':
+            return _('it is no longer scheduled')
+        if self.carrier_service_id:
+            return _('a carrier service is already selected')
+        if self.is_internal:
+            return _('it is an internal (SAE fleet) job')
+        if self._fields.get('booking_state') and self.booking_state in ('pending', 'booked'):
+            return _('it is booked with a carrier')
+        if self.tracking_code:
+            return _('it already has a tracking code')
+        return ''
+
+    def _chain_next_leg_start(self, old_destinations):
+        """Make the next leg start where this leg now ends.
+
+        Only follows when the next leg started at this leg's old destination
+        (or had no start yet): a next leg that already starts somewhere else
+        was set up that way on purpose and is left alone. Rate options the
+        next leg was quoted for its old start are dropped, as they no longer
+        match its route; VAT is refreshed by the write itself.
+        """
+        for leg in self:
+            old_to, old_contact = old_destinations.get(leg.id, (False, False))
+            new_to = leg.to_location
+            if not new_to or new_to == old_to:
+                continue
+            next_leg = leg._get_next_leg()
+            if not next_leg or next_leg.from_location == new_to:
+                continue
+            if next_leg.from_location and next_leg.from_location != old_to:
+                continue
+            reason = next_leg._leg_chaining_block_reason()
+            if reason:
+                leg.order_id.message_post(body=_(
+                    'The destination of %(leg)s changed to %(new)s, but the '
+                    'start of the next leg %(next)s was not updated because '
+                    '%(reason)s. Update it by hand if needed.'
+                ) % {
+                    'leg': leg.display_name,
+                    'new': new_to.display_name,
+                    'next': next_leg.display_name,
+                    'reason': reason,
+                })
+                continue
+            next_vals = {'from_location': new_to.id}
+            if not next_leg.from_contact or next_leg.from_contact == old_contact:
+                next_vals['from_contact'] = leg.to_contact
+            next_leg.carrier_service_option_ids.unlink()
+            next_leg.write(next_vals)
+            leg.order_id.message_post(body=_(
+                'The start of %(next)s now follows the new destination of '
+                '%(leg)s.'
+            ) % {'next': next_leg.display_name, 'leg': leg.display_name})
 
     def unlink(self):
         lines = self.mapped('order_line_id')
@@ -675,7 +757,8 @@ class SaleTransportLeg(models.Model):
                 'from_instructions': first_leg.from_instructions,
             }
 
-        retained_leg.write(merge_values)
+        # The merged route keeps its own ends; nothing downstream moves.
+        retained_leg.with_context(skip_leg_chaining=True).write(merge_values)
         removed_leg.unlink()
         retained_leg.message_post(body=_(
             'Merged transport leg %(removed_leg)s into this leg. The resulting route is %(route)s.'

@@ -15,3 +15,4 @@ from . import test_print_picking_and_delivery
 from . import test_pick_note_printed_tag
 from . import test_print_file_names
 from . import test_order_job_summary
+from . import test_leg_chaining
