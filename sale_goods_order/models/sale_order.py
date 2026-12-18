@@ -206,6 +206,48 @@ class SaleOrder(models.Model):
             dates = order.transport_all_leg_ids.mapped('from_date')
             order.first_pickup_date = min((d for d in dates if d), default=False)
 
+    # Display-only job summary on the form header. Not stored: always read
+    # live from the legs (or the order's addresses before legs exist).
+    summary_collection_postcode = fields.Char(
+        string='Collection Postcode',
+        compute='_compute_summary_postcodes',
+    )
+    summary_delivery_postcode = fields.Char(
+        string='Delivery Postcode',
+        compute='_compute_summary_postcodes',
+    )
+
+    @staticmethod
+    def _summary_postcode(partner):
+        # Same rule as the legs: a contact without its own street uses the
+        # company address.
+        source = partner.commercial_partner_id if partner and not partner.street else partner
+        return source.zip or False
+
+    @api.depends(
+        'order_type', 'collection_address_id.zip', 'partner_shipping_id.zip',
+        'warehouse_id.partner_id.zip', 'transport_from_id.zip', 'transport_to_id.zip',
+        'transport_all_leg_ids.sequence', 'transport_all_leg_ids.from_postcode',
+        'transport_all_leg_ids.to_postcode',
+    )
+    def _compute_summary_postcodes(self):
+        for order in self:
+            legs = order.transport_all_leg_ids.sorted(lambda leg: (leg.sequence, leg.id))
+            if legs:
+                order.summary_collection_postcode = legs[0].from_postcode or False
+                order.summary_delivery_postcode = legs[-1].to_postcode or False
+                continue
+            if order.order_type == 'transport':
+                start, end = order.transport_from_id, order.transport_to_id
+            elif order.order_type == 'goods_in':
+                start, end = order.collection_address_id, order.partner_shipping_id
+            elif order.order_type == 'goods_out':
+                start, end = order.warehouse_id.partner_id, order.partner_shipping_id
+            else:
+                start = end = self.env['res.partner']
+            order.summary_collection_postcode = self._summary_postcode(start)
+            order.summary_delivery_postcode = self._summary_postcode(end)
+
     @api.depends('transport_all_leg_ids')
     def _compute_has_transport_legs(self):
         for order in self:
