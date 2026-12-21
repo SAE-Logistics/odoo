@@ -66,6 +66,9 @@ No Odoo branding
   anyone else it opened Odoo's portal, which clients do not use.
 - The password reset email sends portal users to MySAE's "Forgot
   password" page; staff keep Odoo's reset link.
+- The security alert (login, password or email changed) does the same for
+  its "Resetting your password" link and drops the 2FA tip (it linked to
+  odoo.com).
 
 The logo is the company logo in Settings > Companies. Change it there and
 every email follows.
