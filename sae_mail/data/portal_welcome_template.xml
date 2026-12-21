@@ -25,7 +25,12 @@
 <tbody>
     <tr>
         <td style="min-width: 590px; padding: 0px 8px;">
-            <span style="font-size: 20px; font-weight: bold;">MySAE</span>
+            <table border="0" cellpadding="0" cellspacing="0" width="100%"><tr>
+                <td valign="middle"><span style="font-size: 20px; font-weight: bold;">MySAE</span></td>
+                <td valign="middle" align="right" t-if="not object.user_id.company_id.uses_default_logo">
+                    <img t-attf-src="/logo.png?company={{ object.user_id.company_id.id }}" style="padding: 0px; margin: 0px; height: auto; width: 80px;" t-att-alt="object.user_id.company_id.name"/>
+                </td>
+            </tr></table>
             <hr width="100%" style="background-color: rgb(204,204,204); border: medium none; min-height: 1px; line-height: 0; margin: 16px 0px;"/>
         </td>
     </tr>

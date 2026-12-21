@@ -1,9 +1,12 @@
 import copy
 import logging
+import re
 from email.utils import formataddr, getaddresses, make_msgid
 
+from lxml import html as lxml_html
+
 from odoo import api, models
-from odoo.tools import email_normalize
+from odoo.tools import email_normalize, html2plaintext
 
 _logger = logging.getLogger(__name__)
 
@@ -11,10 +14,65 @@ PARAM_MODE = "sae_mail.mode"
 PARAM_ALLOWLIST = "sae_mail.allowlist"
 PARAM_REDIRECT = "sae_mail.redirect_to"
 RECIPIENT_HEADERS = ("To", "Cc", "Bcc")
+TRAILING_POWERED_BY = re.compile(r"\s*powered\s+by\s*$", re.IGNORECASE)
 
 
 class IrMailServer(models.Model):
     _inherit = "ir.mail_server"
+
+    def build_email(self, email_from, email_to, subject, body, email_cc=None, email_bcc=None,
+                    reply_to=False, attachments=None, message_id=None, references=None,
+                    object_id=False, subtype="plain", headers=None, body_alternative=None,
+                    subtype_alternative="plain"):
+        """Strip Odoo's "Powered by Odoo" strip from every HTML email,
+        whatever template or layout produced it."""
+        if subtype == "html":
+            cleaned = self._sae_strip_odoo_branding(body)
+            if cleaned is not body:
+                body = cleaned
+                if body_alternative and subtype_alternative == "plain":
+                    body_alternative = html2plaintext(body)
+        return super().build_email(
+            email_from, email_to, subject, body, email_cc=email_cc, email_bcc=email_bcc,
+            reply_to=reply_to, attachments=attachments, message_id=message_id,
+            references=references, object_id=object_id, subtype=subtype, headers=headers,
+            body_alternative=body_alternative, subtype_alternative=subtype_alternative,
+        )
+
+    @api.model
+    def _sae_strip_odoo_branding(self, body):
+        """Remove links to odoo.com and the "Powered by" text around them.
+
+        When the link sits alone in a strip (a row or table whose whole
+        text is "Powered by Odoo"), the whole strip goes. Returns ``body``
+        itself when there is nothing to remove.
+        """
+        if not body or "odoo.com" not in body:
+            return body
+        root = lxml_html.fromstring(str(body))
+        links = root.xpath('//a[contains(@href, "odoo.com")]')
+        if not links:
+            return body
+
+        def text(el):
+            return " ".join(el.text_content().split()).lower()
+
+        for link in links:
+            if link is not root and root not in link.iterancestors():
+                continue  # already removed with an earlier strip
+            node, parent = link, link.getparent()
+            while parent is not None and parent is not root and text(parent) in ("odoo", "powered by odoo"):
+                node, parent = parent, parent.getparent()
+            if node is link and parent is not None:
+                previous = link.getprevious()
+                if previous is not None:
+                    previous.tail = TRAILING_POWERED_BY.sub("", previous.tail or "")
+                else:
+                    parent.text = TRAILING_POWERED_BY.sub("", parent.text or "")
+            if node is root:
+                return ""
+            node.drop_tree()
+        return lxml_html.tostring(root, encoding="unicode")
 
     @api.model
     def send_email(self, message, *args, **kwargs):
