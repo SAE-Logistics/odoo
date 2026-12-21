@@ -16,7 +16,7 @@ class TestOrderStatusFilters(TransactionCase):
         )
         cls.domains = {
             name: safe_eval(arch.xpath(f"//filter[@name='{name}']")[0].get('domain'))
-            for name in ('open_orders', 'in_progress')
+            for name in ('open_orders', 'in_progress', 'client_drafts')
         }
         cls.customer, cls.location_a, cls.location_b = cls.env['res.partner'].create([
             {'name': 'Filter Test Customer'},
@@ -79,6 +79,31 @@ class TestOrderStatusFilters(TransactionCase):
         order = self._order_with_legs()
         self.assertTrue(self._in_filter('open_orders', order))
         self.assertFalse(self._in_filter('in_progress', order))
+
+    def test_mysae_draft_hidden_from_open_orders(self):
+        order = self._order_with_legs({})
+        order.origin = 'MySAE:42'
+        self.assertFalse(self._in_filter('open_orders', order))
+        self.assertTrue(self._in_filter('client_drafts', order))
+
+    def test_bigcommerce_draft_hidden_from_open_orders(self):
+        order = self._order_with_legs({})
+        order.origin = 'BC-7704'
+        self.assertFalse(self._in_filter('open_orders', order))
+        self.assertTrue(self._in_filter('client_drafts', order))
+
+    def test_staff_quotation_stays_in_open_orders(self):
+        order = self._order_with_legs({})
+        self.assertTrue(self._in_filter('open_orders', order))
+        self.assertFalse(self._in_filter('client_drafts', order))
+
+    def test_mysae_draft_hidden_from_in_progress(self):
+        order = self._order_with_legs({'is_internal': True})
+        order.origin = 'MySAE:42'
+        self.assertFalse(self._in_filter('in_progress', order))
+        order.state = 'sale'  # placed in MySAE
+        self.assertTrue(self._in_filter('in_progress', order))
+        self.assertFalse(self._in_filter('client_drafts', order))
 
     def test_confirmed_zero_qty_goods_in_stays_in_progress(self):
         """GI00077: confirmed, No Transport Needed, every charge still at qty 0.
@@ -146,6 +171,10 @@ class TestOrderStatusFilters(TransactionCase):
         for name, expected in domains.items():
             domain = safe_eval(arch.xpath(f"//filter[@name='{name}']")[0].get('domain'))
             self.assertEqual(domain, expected)
+
+    def test_quotations_opens_on_open_orders(self):
+        action = self.env.ref('sale.action_quotations_with_onboarding')
+        self.assertEqual(safe_eval(action.context), {'search_default_open_orders': 1})
 
     def test_custom_order_menus_hidden(self):
         for xmlid in (
