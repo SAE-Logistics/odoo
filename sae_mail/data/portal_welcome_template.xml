@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!--
+        Clients only know MySAE, so the portal invite (Contacts > Grant portal
+        access) must not link to Odoo or mention it. MySAE owns password setup:
+        the email sends the person to MySAE's "Forgot password" page, which
+        mails them a MySAE link to choose a password.
+
+        The template belongs to `portal` and is noupdate, so lift the flag
+        while this module writes it, then restore it so a `portal` upgrade
+        never puts the Odoo version back.
+    -->
+    <function model="ir.model.data" name="write">
+        <function model="ir.model.data" name="search">
+            <value eval="[('module', '=', 'portal'), ('name', '=', 'mail_template_data_portal_welcome')]"/>
+        </function>
+        <value eval="{'noupdate': False}"/>
+    </function>
+
+    <record id="portal.mail_template_data_portal_welcome" model="mail.template">
+        <field name="subject">Your MySAE account is ready</field>
+        <field name="body_html" type="html">
+<table border="0" cellpadding="0" cellspacing="0" style="padding-top: 16px; background-color: #F1F1F1; font-family: Verdana, Arial, sans-serif; color: #454748; width: 100%; border-collapse: separate;"><tr><td align="center">
+<table border="0" cellpadding="0" cellspacing="0" width="590" style="padding: 16px; background-color: white; color: #454748; border-collapse: separate;">
+<tbody>
+    <tr>
+        <td style="min-width: 590px; padding: 0px 8px;">
+            <span style="font-size: 20px; font-weight: bold;">MySAE</span>
+            <hr width="100%" style="background-color: rgb(204,204,204); border: medium none; min-height: 1px; line-height: 0; margin: 16px 0px;"/>
+        </td>
+    </tr>
+    <tr>
+        <td style="min-width: 590px; padding: 0px 8px; font-size: 13px;">
+            <t t-set="company_name" t-value="object.user_id.company_id.name or 'SAE Logistics'"/>
+            <p>Dear <t t-out="object.user_id.name or object.partner_id.name or ''">Marc Demo</t>,</p>
+            <p><t t-out="company_name">SAE Logistics</t> has created a MySAE account for you. MySAE is our client portal.</p>
+            <p>Your login is your email address: <strong t-out="object.user_id.login or ''">demo@example.com</strong></p>
+            <p>To choose your password:</p>
+            <ol>
+                <li>Open the MySAE "Forgot password" page using the button below.</li>
+                <li>Enter your email address.</li>
+                <li>We will email you a link to choose your password.</li>
+            </ol>
+            <div style="margin: 16px 0px; text-align: center;">
+                <a href="https://portal.mysae.net/forgot-password" style="display: inline-block; padding: 10px; text-decoration: none; font-size: 12px; background-color: #1F3864; color: #fff; border-radius: 5px;">
+                    <strong>Choose your password</strong>
+                </a>
+            </div>
+            <p>After that, sign in at <a href="https://portal.mysae.net/login">portal.mysae.net</a>.</p>
+            <p t-if="object.wizard_id.welcome_message" t-out="object.wizard_id.welcome_message">Welcome.</p>
+            <p>If you were not expecting this email, you can ignore it.</p>
+            <hr width="100%" style="background-color: rgb(204,204,204); border: medium none; min-height: 1px; line-height: 0; margin: 16px 0px;"/>
+        </td>
+    </tr>
+    <tr>
+        <td style="min-width: 590px; padding: 0px 8px; font-size: 11px;">
+            <div t-out="company_name">SAE Logistics</div>
+            <div style="opacity: 0.7;">
+                <t t-out="object.user_id.company_id.phone or ''">+44 0000 000000</t>
+                <t t-if="object.user_id.company_id.email">
+                    | <a t-attf-href="mailto:{{ object.user_id.company_id.email }}" style="text-decoration: none; color: #454748;" t-out="object.user_id.company_id.email">info@example.com</a>
+                </t>
+            </div>
+        </td>
+    </tr>
+</tbody>
+</table>
+</td></tr></table>
+        </field>
+    </record>
+
+    <function model="ir.model.data" name="write">
+        <function model="ir.model.data" name="search">
+            <value eval="[('module', '=', 'portal'), ('name', '=', 'mail_template_data_portal_welcome')]"/>
+        </function>
+        <value eval="{'noupdate': True}"/>
+    </function>
+</odoo>

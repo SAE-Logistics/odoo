@@ -41,6 +41,19 @@ System Parameters (Settings > Technical > System Parameters):
 Staging keeps ``allowlist`` permanently. Only the live production database
 sets ``sae_mail.mode`` to ``off``.
 
+Portal invite email
+===================
+
+Granting portal access (Contacts > Action > Grant portal access) sends
+Odoo's "Portal: User Invite" template. This module replaces it: the email
+names MySAE only and sends the person to MySAE's "Forgot password" page
+(``https://portal.mysae.net/forgot-password``), where they get a MySAE link
+to choose a password. It contains no Odoo link or branding.
+
+The override sets the template's ``noupdate`` flag back afterwards, so
+upgrading ``portal`` does not restore the Odoo text. Edits made in the UI are
+overwritten when ``sae_mail`` is upgraded.
+
 Not covered
 ===========
 
