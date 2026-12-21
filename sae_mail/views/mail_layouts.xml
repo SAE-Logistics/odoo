@@ -51,4 +51,13 @@
             </div>
         </xpath>
     </template>
+
+    <!-- Security alert (login, password or email changed): portal users reset
+         their password in MySAE. The 2FA tip links to odoo.com docs; drop it. -->
+    <template id="account_security_setting_update_mysae" inherit_id="auth_totp_mail.account_security_setting_update">
+        <xpath expr="//li[@t-if='suggest_2fa']" position="replace"/>
+        <xpath expr="//a[@t-att-href='password_reset_url']" position="attributes">
+            <attribute name="t-att-href">'https://portal.mysae.net/forgot-password' if user.share else password_reset_url</attribute>
+        </xpath>
+    </template>
 </odoo>

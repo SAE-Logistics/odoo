@@ -1,3 +1,4 @@
+from datetime import datetime
 from email import policy
 from email import message_from_bytes
 from unittest.mock import patch
@@ -110,3 +111,24 @@ class TestOdooBranding(TransactionCase):
         self.assertNotIn("portal.mysae.net", body)
         self.assertIn("Change password", body)
         self.assertNotIn("Powered by", body)
+
+    def _security_alert(self, user):
+        return str(self.env["ir.qweb"]._render("mail.account_security_setting_update", {
+            "user": user,
+            "security_update_text": "Your account login has been updated",
+            "update_datetime": datetime(2026, 12, 21, 16, 19),
+            "suggest_password_reset": True,
+            "password_reset_url": "https://odoo.example/web/reset_password",
+            "suggest_2fa": True,
+        }))
+
+    def test_portal_security_alert_points_to_mysae(self):
+        body = self._security_alert(self.client_user)
+        self.assertIn("https://portal.mysae.net/forgot-password", body)
+        self.assertNotIn("odoo", body.lower())
+        self.assertNotIn("Two-factor", body)
+
+    def test_staff_security_alert_keeps_odoo_reset(self):
+        body = self._security_alert(self.staff)
+        self.assertIn("https://odoo.example/web/reset_password", body)
+        self.assertNotIn("Two-factor", body)
