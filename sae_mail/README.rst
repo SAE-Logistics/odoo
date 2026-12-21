@@ -54,6 +54,22 @@ The override sets the template's ``noupdate`` flag back afterwards, so
 upgrading ``portal`` does not restore the Odoo text. Edits made in the UI are
 overwritten when ``sae_mail`` is upgraded.
 
+No Odoo branding
+================
+
+- Every HTML email is checked just before it is built: links to odoo.com
+  and the "Powered by" text around them are removed (the whole grey strip
+  when it holds nothing else). The plain-text part is regenerated.
+- The notification layouts lose the "Powered by Odoo | Unfollow" line and
+  show the company logo at the top.
+- The "View <document>" button is shown to internal users only; for
+  anyone else it opened Odoo's portal, which clients do not use.
+- The password reset email sends portal users to MySAE's "Forgot
+  password" page; staff keep Odoo's reset link.
+
+The logo is the company logo in Settings > Companies. Change it there and
+every email follows.
+
 Not covered
 ===========
 

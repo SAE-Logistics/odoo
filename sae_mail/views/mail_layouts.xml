@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Notification layouts: drop the "Powered by Odoo | Unfollow" line.
+         Unfollow links to an Odoo page that clients cannot use. -->
+    <template id="mail_notification_layout_no_branding" inherit_id="mail.mail_notification_layout">
+        <!-- Company logo (Settings > Companies) above every notification;
+             the light layout and the invite/reset emails already show it. -->
+        <xpath expr="//t[@t-call='mail.notification_preview']" position="after">
+            <div t-if="company and not company.uses_default_logo" style="margin-bottom: 8px;">
+                <img t-att-src="'/logo.png?company=%s' % company.id" style="padding: 0px; margin: 0px; height: auto; width: 80px;" t-att-alt="company.name"/>
+            </div>
+        </xpath>
+        <xpath expr="//span[@id='mail_unfollow']/parent::div" position="replace"/>
+    </template>
+
+    <template id="mail_notification_light_no_branding" inherit_id="mail.mail_notification_light">
+        <xpath expr="//span[@id='mail_unfollow']/ancestor::tr[1]" position="replace"/>
+    </template>
+
+    <!-- Password reset: portal users reset their password in MySAE, not Odoo.
+         Staff keep Odoo's link. -->
+    <template id="reset_password_email_mysae" inherit_id="auth_signup.reset_password_email">
+        <xpath expr="//td[@valign='top']/div" position="replace">
+            <div>
+                Dear <t t-out="object.name or ''">Marc Demo</t>,<br/><br/>
+                <t t-if="object.share">
+                    A password reset was requested for the MySAE account linked to this email.
+                    Click the button below, enter your email address and MySAE will send you
+                    a link to choose a new password.<br/>
+                    <div style="margin: 16px 0px 16px 0px;">
+                        <a href="https://portal.mysae.net/forgot-password" style="background-color: #1F3864; padding: 8px 16px 8px 16px; text-decoration: none; color: #fff; border-radius: 5px; font-size:13px;">
+                            Choose a new password
+                        </a>
+                    </div>
+                </t>
+                <t t-else="">
+                    A password reset was requested for the account linked to this email.
+                    You may change your password by following this link which will remain valid during <t t-out="user.env['ir.config_parameter'].sudo().get_param('auth_signup.reset_password.validity.hours',4)"/> hours:<br/>
+                    <div style="margin: 16px 0px 16px 0px;">
+                        <a t-att-href="object.partner_id._get_signup_url()" style="background-color: #1F3864; padding: 8px 16px 8px 16px; text-decoration: none; color: #fff; border-radius: 5px; font-size:13px;">
+                            Change password
+                        </a>
+                    </div>
+                </t>
+                If you do not expect this, you can safely ignore this email.<br/><br/>
+                Thanks,
+                <t t-if="user.signature">
+                    <br/>
+                    <t t-out="user.signature">--<br/>Mitchell Admin</t>
+                </t>
+            </div>
+        </xpath>
+    </template>
+</odoo>

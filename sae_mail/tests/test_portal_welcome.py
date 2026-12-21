@@ -37,6 +37,11 @@ class TestPortalWelcome(TransactionCase):
         self.assertNotIn("/web/signup", body)
         self.assertNotIn("/web/login", body)
 
+    def test_shows_company_logo(self):
+        self.env.company.logo = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGNgAAAAAgABSK+kcQAAAABJRU5ErkJggg=="  # 1x1 png: not the default logo
+        _subject, body = self._render()
+        self.assertIn("/logo.png?company=%s" % self.env.company.id, body)
+
     def test_portal_upgrade_keeps_override(self):
         data = self.env["ir.model.data"].search([
             ("module", "=", "portal"), ("name", "=", "mail_template_data_portal_welcome"),
