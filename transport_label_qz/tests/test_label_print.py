@@ -74,6 +74,18 @@ class TestLabelPrint(TransactionCase):
         self.assertEqual(action["params"]["title"], "DPD-Local-Label-1.ZPL")
         self.assertEqual(base64.b64decode(action["params"]["data"]), ZPL)
 
+    def test_prints_epl_and_clp_labels(self):
+        self.leg.booking_state = "booked"
+        self._store("DPD-Local-Label-1.zpl", ZPL)
+        self._store("DPD-Local-Label-2.epl", b"N\nA50,50,0,3,1,1,N,\"epl\"\nP1\n")
+        action = self.leg.action_leg_print_label()
+        self.assertEqual(action["params"]["title"], "DPD-Local-Label-2.epl")
+        self._store("DPD-Local-Label-3.CLP", b"clp label")
+        action = self.leg.action_leg_print_label()
+        self.assertEqual(action["params"]["title"], "DPD-Local-Label-3.CLP")
+        self.assertEqual(
+            base64.b64decode(action["params"]["data"]), b"clp label")
+
     def test_carrier_printer_overrides_global(self):
         self.leg.booking_state = "booked"
         self._store("APC-Label-1.zpl", ZPL)

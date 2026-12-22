@@ -5,8 +5,11 @@ label (DPD Local, APC, ...) is sent as raw printer commands, through the
 QZ Tray desktop app, to the label printer on the user's PC. The printer can
 be plugged into that PC or shared from another PC on the network.
 
-Only ZPL labels print. Set the carrier's label format to Zebra (ZPL) and its
-DPI to match the printer (203 for SAE's TSC TA210 and Zebra GK420d).
+Thermal labels print: Zebra (ZPL), Eltron (EPL) or Citizen (CLP), whichever
+the carrier is set to. Match the format to the printer: ZPL for the Zebra
+ZD421 (APC, DPD at 203 DPI); for the TSC TA210, DPD's Citizen (CLP) or
+Eltron (EPL) format, as its ZPL emulation drops the top of the label. PDF
+labels don't print here.
 
 ## Collect label
 
