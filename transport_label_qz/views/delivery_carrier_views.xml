@@ -6,7 +6,9 @@
         <field name="inherit_id"
                ref="transport_booking_core.view_delivery_carrier_form_transport_booking"/>
         <field name="arch" type="xml">
-            <field name="transport_provider" position="after">
+            <!-- Own row in the group, not inside the provider <div>, so the
+                 field gets its "Label Printer" label. -->
+            <field name="integration_level" position="before">
                 <field name="qz_label_printer"
                        invisible="transport_booking_mode != 'api'"
                        placeholder="Default from Inventory settings"/>
