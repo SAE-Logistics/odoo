@@ -2,14 +2,14 @@
 {
     "name": "SAE Transport Label Printing (QZ Tray)",
     "version": "18.0.1.2.1",
-    "summary": "Print thermal (ZPL) carrier and collect labels straight "
+    "summary": "Print thermal (ZPL, EPL, CLP) carrier and collect labels straight "
                "to a local label printer through QZ Tray.",
     "description": """
 Transport Label Printing (QZ Tray)
 ==================================
 
 Adds a **Print Label** button to booked transport legs. The leg's stored
-ZPL label (DPD Local, APC, ...) is sent as raw printer commands to the
+thermal label (ZPL, EPL or CLP; DPD Local, APC, ...) is sent as raw printer commands to the
 label printer on the user's PC through the QZ Tray desktop app.
 
 * **Print Collect Label** on Transport orders: a 4x4 in label (also
