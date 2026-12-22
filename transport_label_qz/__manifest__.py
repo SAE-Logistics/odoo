@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     "name": "SAE Transport Label Printing (QZ Tray)",
-    "version": "18.0.1.2.0",
+    "version": "18.0.1.2.1",
     "summary": "Print thermal (ZPL) carrier and collect labels straight "
                "to a local label printer through QZ Tray.",
     "description": """
