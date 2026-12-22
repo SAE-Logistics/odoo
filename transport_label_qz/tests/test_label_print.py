@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 
 import base64
+from unittest.mock import patch
 
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import padding, rsa
@@ -72,6 +73,22 @@ class TestLabelPrint(TransactionCase):
         self.assertEqual(action["params"]["printer"], "GK420d")
         self.assertEqual(action["params"]["title"], "DPD-Local-Label-1.ZPL")
         self.assertEqual(base64.b64decode(action["params"]["data"]), ZPL)
+
+    def test_carrier_printer_overrides_global(self):
+        self.leg.booking_state = "booked"
+        self._store("APC-Label-1.zpl", ZPL)
+        self.env["ir.config_parameter"].set_param(qz.PARAM_PRINTER, "TA210")
+        carrier = self.env["delivery.carrier"].search([], limit=1)
+        leg_cls = type(self.leg)
+        with patch.object(leg_cls, "_leg_find_delivery_carrier",
+                          lambda leg: carrier):
+            carrier.qz_label_printer = "  ZD421 "
+            action = self.leg.action_leg_print_label()
+            self.assertEqual(action["params"]["printer"], "ZD421")
+            # No carrier printer: falls back to the global one.
+            carrier.qz_label_printer = False
+            action = self.leg.action_leg_print_label()
+            self.assertEqual(action["params"]["printer"], "TA210")
 
     def test_default_printer(self):
         self.env["ir.config_parameter"].set_param(qz.PARAM_PRINTER, False)

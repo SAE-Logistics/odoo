@@ -34,7 +34,8 @@ class SaleTransportLeg(models.Model):
             "type": "ir.actions.client",
             "tag": "transport_label_qz.print",
             "params": {
-                "printer": qz.label_printer(self.env),
+                "printer": qz.label_printer(
+                    self.env, self._leg_find_delivery_carrier()),
                 "data": label.datas.decode(),
                 "title": label.name,
             },

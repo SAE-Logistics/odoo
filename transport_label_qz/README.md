@@ -27,6 +27,10 @@ Inventory → Configuration → Settings → **Label Printing (QZ Tray)**:
 
 - **Label Printer**: the Windows printer name, or part of it (default
   `TA210`). QZ Tray picks the first printer whose name contains it.
+- **Per carrier** (optional): Inventory → Configuration → Delivery Methods
+  → carrier → **Label Printer**, shown for API-booked carriers. Overrides
+  the setting above for that carrier's labels, e.g. APC on the `ZD421` and
+  DPD on the `TA210`. Each PC that prints needs every printer used here.
 - **Silent Printing** (optional): certificate and private key. Without them
   QZ Tray asks the user to *Allow* every print.
 

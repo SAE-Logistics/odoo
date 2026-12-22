@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     "name": "SAE Transport Label Printing (QZ Tray)",
-    "version": "18.0.1.1.0",
+    "version": "18.0.1.2.0",
     "summary": "Print thermal (ZPL) carrier and collect labels straight "
                "to a local label printer through QZ Tray.",
     "description": """
@@ -28,6 +28,7 @@ label printer on the user's PC through the QZ Tray desktop app.
         "views/sale_transport_leg_views.xml",
         "views/res_config_settings_views.xml",
         "views/sale_order_views.xml",
+        "views/delivery_carrier_views.xml",
     ],
     "assets": {
         "web.assets_backend": [
