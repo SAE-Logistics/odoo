@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_delivery_carrier_form_qz_label" model="ir.ui.view">
+        <field name="name">delivery.carrier.form.qz.label</field>
+        <field name="model">delivery.carrier</field>
+        <field name="inherit_id"
+               ref="transport_booking_core.view_delivery_carrier_form_transport_booking"/>
+        <field name="arch" type="xml">
+            <field name="transport_provider" position="after">
+                <field name="qz_label_printer"
+                       invisible="transport_booking_mode != 'api'"
+                       placeholder="Default from Inventory settings"/>
+            </field>
+        </field>
+    </record>
+</odoo>

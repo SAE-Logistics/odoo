@@ -9,7 +9,7 @@
                 <block title="Label Printing (QZ Tray)" name="qz_label_printing">
                     <setting id="qz_label_printer"
                              string="Label Printer"
-                             help="Printer that Print Label on a transport leg sends ZPL labels to, through QZ Tray on the user's PC.">
+                             help="Printer that Print Label on a transport leg sends ZPL labels to, through QZ Tray on the user's PC. A carrier's own Label Printer overrides this.">
                         <field name="qz_label_printer"/>
                     </setting>
                     <setting id="qz_signing"

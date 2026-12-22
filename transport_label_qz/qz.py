@@ -17,8 +17,11 @@ def _param(env, key, default=""):
     return env["ir.config_parameter"].sudo().get_param(key, default) or default
 
 
-def label_printer(env):
-    """Windows printer name (or part of it) QZ Tray should print to."""
+def label_printer(env, carrier=None):
+    """Windows printer name (or part of it) QZ Tray should print to: the
+    carrier's own label printer if set, else the global one."""
+    if carrier and (carrier.qz_label_printer or "").strip():
+        return carrier.qz_label_printer.strip()
     return _param(env, PARAM_PRINTER, DEFAULT_PRINTER).strip()
 
 
